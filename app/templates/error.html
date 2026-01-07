@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>错误 - Instagram 管理后台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <style>
+      .error-container {
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 30px;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+      }
+      .error-title {
+        color: var(--danger);
+        margin-bottom: 15px;
+      }
+      .error-message {
+        color: var(--text-secondary);
+        margin-bottom: 20px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+      }
+      .back-button {
+        display: inline-block;
+        padding: 10px 20px;
+        background: var(--primary);
+        color: white;
+        text-decoration: none;
+        border-radius: 4px;
+        transition: background 0.2s;
+      }
+      .back-button:hover {
+        background: var(--primary-hover);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="error-container">
+        <h1 class="error-title">❌ 错误</h1>
+        <div class="error-message">{{ error }}</div>
+        <a href="{{ back_url }}" class="back-button">返回首页</a>
+      </div>
+    </div>
+  </body>
+</html>
+

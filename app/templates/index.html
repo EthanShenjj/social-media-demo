@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Instagram 管理后台 Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>Instagram 管理后台 Demo</h1>
+      <div class="auth-area">
+        {% if logged_in %}
+        <button id="logoutBtn" class="btn btn-secondary">退出 Instagram</button>
+        {% else %}
+        <a href="/auth/login" class="btn btn-secondary">旧方式：Facebook 登录</a>
+        <a href="/auth/login_instagram" class="btn btn-primary">新方式：Instagram Login</a>
+        {% endif %}
+        {% if discord_logged_in %}
+        <button id="discordLogoutBtn" class="btn btn-secondary" style="background: #5865F2;">退出 Discord</button>
+        {% else %}
+        <a href="/auth/discord/login" class="btn btn-primary" style="background: #5865F2;">Discord OAuth 登录</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if logged_in or discord_logged_in %}
+    <main class="app-main-container">
+      <nav class="tabs-nav">
+        <button class="tab-link {% if logged_in or not discord_logged_in %}active{% endif %}"
+          data-tab="instagramTab">Instagram</button>
+        <button class="tab-link {% if not logged_in and discord_logged_in %}active{% endif %}"
+          data-tab="messageTab">消息管理 (Discord)</button>
+        <button class="tab-link" data-tab="discordTab">Discord 设置</button>
+      </nav>
+
+      <!-- Instagram Tab -->
+      <section id="instagramTab" class="tab-content {% if logged_in or not discord_logged_in %}active{% endif %}">
+        <div class="app-main">
+          <section class="panel">
+            <h2>媒体列表</h2>
+            <button id="loadMediaBtn" class="btn btn-outline">加载媒体</button>
+            <pre id="mediaResult" class="result"></pre>
+          </section>
+
+          <section class="panel">
+            <h2>发布媒体</h2>
+            <label>
+              媒体类型:
+              <select id="mediaType">
+                <option value="IMAGE">图片</option>
+                <option value="VIDEO">视频</option>
+              </select>
+            </label>
+            <label>
+              图片 URL:
+              <input id="imageUrl" placeholder="https://example.com/image.jpg" />
+            </label>
+            <label>
+              视频 URL:
+              <input id="videoUrl" placeholder="https://example.com/video.mp4" />
+            </label>
+            <label>
+              文案:
+              <textarea id="caption" rows="3" placeholder="说点什么..."></textarea>
+            </label>
+            <button id="publishBtn" class="btn btn-primary">发布</button>
+            <pre id="publishResult" class="result"></pre>
+          </section>
+
+          <section class="panel">
+            <h2>评论管理</h2>
+            <label>
+              媒体 ID:
+              <input id="commentMediaId" placeholder="媒体 ID" />
+            </label>
+            <button id="loadCommentsBtn" class="btn btn-outline">加载评论</button>
+            <pre id="commentsResult" class="result"></pre>
+
+            <label>
+              回复该媒体:
+              <input id="replyText" placeholder="回复内容" />
+            </label>
+            <button id="replyBtn" class="btn btn-primary">发送回复</button>
+
+            <label>
+              评论 ID（用于隐藏 / 删除）:
+              <input id="commentId" placeholder="评论 ID" />
+            </label>
+            <div class="inline-actions">
+              <button id="hideCommentBtn" class="btn btn-secondary">隐藏评论</button>
+              <button id="showCommentBtn" class="btn btn-secondary">显示评论</button>
+              <button id="deleteCommentBtn" class="btn btn-danger">删除评论</button>
+            </div>
+            <pre id="commentActionResult" class="result"></pre>
+          </section>
+
+          <section class="panel">
+            <h2>媒体洞察</h2>
+            <label>
+              媒体 ID:
+              <input id="insMediaId" placeholder="媒体 ID" />
+            </label>
+            <label>
+              指标 (例如 impressions,reach,engagement,saved):
+              <input id="insMetric" value="impressions,reach,engagement,saved" />
+            </label>
+            <button id="insightsBtn" class="btn btn-outline">获取洞察</button>
+            <pre id="insightsResult" class="result"></pre>
+          </section>
+
+          <section class="panel">
+            <h2>提及 (@mentions)</h2>
+            <button id="mentionsBtn" class="btn btn-outline">加载被提及的媒体</button>
+            <pre id="mentionsResult" class="result"></pre>
+          </section>
+
+          <section class="panel">
+            <h2>消息（占位）</h2>
+            <p class="hint">
+              IG 消息能力需要在 Facebook 开发者后台配置 IG Messaging / Webhook。这里只是演示调用结构。
+            </p>
+            <label>
+              收件人 ID:
+              <input id="msgRecipient" placeholder="IG user id 或 PSID" />
+            </label>
+            <label>
+              消息内容:
+              <input id="msgText" placeholder="要发送的消息" />
+            </label>
+            <button id="sendMsgBtn" class="btn btn-primary">发送消息（示例）</button>
+            <pre id="msgResult" class="result"></pre>
+          </section>
+        </div>
+      </section>
+
+      <!-- Message Management Tab -->
+      <section id="messageTab" class="tab-content {% if not logged_in and discord_logged_in %}active{% endif %}">
+        <div class="chat-container">
+          <div class="chat-sidebar">
+            <div class="sidebar-header">对话列表</div>
+            <div class="sidebar-list" id="chatSidebarList">
+              <div class="hint" style="padding: 10px;">点击“加载服务器”或“加载私信”开始</div>
+            </div>
+            <div style="padding: 12px; border-top: 1px solid #1f2937; display: flex; flex-direction: column; gap: 8px;">
+              <button id="chatLoadGuildsBtn" class="btn btn-outline" style="font-size: 0.8rem;">加载服务器</button>
+              <button id="chatLoadDmsBtn" class="btn btn-outline" style="font-size: 0.8rem;">加载私信</button>
+            </div>
+          </div>
+          <div class="chat-main">
+            <div class="sidebar-header" id="chatTitle">请选择一个频道或私信</div>
+            <div class="chat-history" id="chatHistory">
+              <div class="hint" style="text-align: center; margin-top: 50px;">选择一个对话以查看消息</div>
+            </div>
+            <div class="chat-input-area">
+              <div id="chatReplyPreview" class="reply-preview">
+                <span id="chatReplyText"></span>
+                <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.7rem;"
+                  onclick="cancelChatReply()">✕</button>
+              </div>
+              <div class="chat-input-row">
+                <textarea id="chatInput" rows="2" placeholder="输入消息... (点击消息可回复)"></textarea>
+                <button id="chatSendBtn" class="btn btn-primary">发送</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Discord Settings Tab -->
+      <section id="discordTab" class="tab-content">
+        <div class="app-main">
+          {% if discord_logged_in %}
+          <section class="panel">
+            <h2>Discord 账号信息</h2>
+            <button id="loadDiscordInfoBtn" class="btn btn-outline" style="background: #5865F2;">加载 Discord 信息</button>
+            <pre id="discordInfoResult" class="result"></pre>
+          </section>
+          {% endif %}
+
+          <section class="panel">
+            <h2>Discord 调试 (Bot)</h2>
+            {% if discord_bot_enabled %}
+            <p class="hint" style="color: green;">✓ Bot Token 已配置</p>
+            <div
+              style="margin: 10px 0; padding: 10px; background: #1e293b; border-radius: 8px; border-left: 4px solid #5865F2;">
+              <p style="margin-top: 0; font-weight: bold; font-size: 0.9rem;">邀请 Bot 到服务器</p>
+              <p class="hint" style="margin-bottom: 8px;">如果 Bot 无法读取消息或提示 50001，请确保已点击下方链接将 Bot 邀请到服务器并授予权限。</p>
+              <a href="https://discord.com/api/oauth2/authorize?client_id={{ discord_client_id }}&permissions=8&scope=bot%20applications.commands"
+                target="_blank" class="btn btn-primary"
+                style="background: #5865F2; font-size: 0.8rem; padding: 4px 10px;">
+                点击生成邀请链接
+              </a>
+            </div>
+            {% else %}
+            <p class="hint" style="color: orange;">⚠ 需要配置 DISCORD_BOT_TOKEN</p>
+            {% endif %}
+
+            <h3>服务器和频道</h3>
+            <button id="loadGuildsBtn" class="btn btn-outline" style="background: #5865F2;">加载服务器列表</button>
+            <pre id="guildsResult" class="result"></pre>
+
+            <label>
+              服务器 ID:
+              <input id="guildId" placeholder="输入服务器 ID" />
+            </label>
+            <button id="loadChannelsBtn" class="btn btn-outline" style="background: #5865F2;">加载频道列表</button>
+            <pre id="channelsResult" class="result"></pre>
+
+            <h3>更多调试功能</h3>
+            <label>
+              频道 ID:
+              <input id="channelIdDebug" placeholder="输入频道 ID" />
+            </label>
+            <button id="loadChannelMessagesBtn" class="btn btn-outline" style="background: #5865F2;">加载消息</button>
+            <pre id="channelMessagesResult" class="result"></pre>
+
+            <h3 style="margin-top: 20px;">私信管理</h3>
+            <div style="background: #1e293b; padding: 12px; border-radius: 8px;">
+              <p class="hint" style="margin-top: 0;">由于 Discord 限制，Bot 无法列出所有私信。请通过用户 ID 手动创建对话：</p>
+              <label>
+                Discord 用户 ID:
+                <input id="dmUserId" placeholder="例如: 123456789012345678" />
+              </label>
+              <button id="createDmBtn" class="btn btn-primary" style="margin-top: 8px; width: 100%;">创建/加载私信频道</button>
+              <p class="hint" style="margin-top: 10px; font-size: 0.75rem;">
+                <strong>如何获取用户 ID？</strong><br>
+                1. 在 Discord 设置 -> 高级 -> 开启“开发者模式”。<br>
+                2. 右键点击目标用户的头像或名字，点击“复制用户 ID”。
+              </p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+    {% else %}
+    <main class="app-main">
+      <section class="panel">
+        <h2>说明</h2>
+        <p>请先点击右上角按钮使用 Instagram 或 Discord 登录并授权需要的权限。</p>
+        <p>完成后，你可以在这里：</p>
+        <ul>
+          <li>查看并管理媒体评论</li>
+          <li>发布图片/视频内容</li>
+          <li>查看媒体洞察数据</li>
+          <li>查看被 @ 提及的媒体</li>
+          <li>尝试消息发送接口（实际功能需在 FB 后台开启）</li>
+        </ul>
+      </section>
+    </main>
+    {% endif %}
+  </div>
+
+  <script src="/static/main.js"></script>
+</body>
+
+</html>
