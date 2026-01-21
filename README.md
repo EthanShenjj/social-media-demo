@@ -89,6 +89,28 @@ python main.py
 
 然后在浏览器打开：`http://localhost:8000`
 
+### 二.1、使用 Docker 运行（可选）
+
+1. 确保在项目根目录准备好 `.env` 文件（内容同上）。
+
+2. 直接使用 Docker 构建并运行：
+
+```bash
+docker build -t social-media-demo .
+docker run --name social-media-demo \
+  --env-file .env \
+  -p 8000:8000 \
+  social-media-demo
+```
+
+3. 或者使用 docker-compose（推荐）：
+
+```bash
+docker-compose up --build
+```
+
+容器启动后，同样访问：`http://localhost:8000`
+
 ### 三、功能说明
 
 - **登录授权**  
